@@ -8,9 +8,10 @@ Location processing uses a transaction and a per-courier database lock. A unique
 
 - Java 25
 - Spring Boot, Spring MVC, Spring Data JPA
+- Spring Security, JWT, HTTP Basic
 - Hibernate, MySQL 8.4
 - Maven, Lombok
-- JUnit 5, Mockito, MockMvc
+- JUnit, Mockito, MockMvc
 - Docker, Docker Compose
 - OpenAPI, Swagger UI
 
@@ -63,10 +64,17 @@ Install Docker with Docker Compose, start Docker, and run the following from the
    MYSQL_USER=courier
    MYSQL_PASSWORD=change-me-app-password
    MYSQL_ROOT_PASSWORD=change-me-root-password
+   MYSQL_PORT=3307
    APP_PORT=8080
+   ADMIN_PASSWORD=change-me-admin-password
+   COURIER_PASSWORD=change-me-courier-password
+   MONITORING_PASSWORD=change-me-monitoring-password
+   JWT_SECRET=replace-with-base64-encoded-random-key
    ```
 
-2. Build and start the application and database.
+   Replace `JWT_SECRET` with a Base64-encoded random key of at least 32 bytes.
+
+2. Build and start the services.
 
    ```sh
    docker compose up --build -d
@@ -74,11 +82,13 @@ Install Docker with Docker Compose, start Docker, and run the following from the
    docker compose logs -f app
    ```
 
-3. Access the API at `http://localhost:8080/api/stores`. If you change `APP_PORT`, use that port in requests. MySQL is available on `127.0.0.1:3307`.
+3. Access the API at `http://localhost:8080/api/stores` with a Bearer token obtained through login (see Authentication below). If you change `APP_PORT`, use that port in requests. MySQL is available on `127.0.0.1:3307`.
 
 Docker builds the Java application and waits for the database health check before starting it. The scripts in `database/` create the schema and seed five stores when the MySQL volume is first initialized. Existing volumes retain their data and schema across restarts.
 
 Stop the services with `docker compose down`. Database data stays in the named volume. The Docker build skips tests.
+
+Prometheus is available at `http://localhost:9090` and Grafana at `http://localhost:3000`.
 
 ### Database Access
 
@@ -119,9 +129,15 @@ Swagger UI is available after starting the application:
 
 http://localhost:8080/swagger-ui.html
 
-If APP_PORT is changed, use the configured port instead.
-All REST endpoints can be explored and tested directly
-from the browser without installing an additional HTTP client.
+If APP_PORT is changed, use the configured port instead. Sign in with HTTP Basic using the `admin` account and `ADMIN_PASSWORD`. To call API endpoints, obtain a JWT through login, then paste the access token into Swagger's **Authorize** dialog.
+
+## Authentication
+
+Startup creates `admin`, `courier`, and `monitoring` accounts if they do not already exist, using the corresponding passwords from `.env`. Changing these variables does not reset existing account passwords. A courier account needs a `user.courier_id` link for courier ownership checks.
+
+Send `POST /api/auth/login` with a JSON body such as `{"username":"admin","password":"your-admin-password"}`. Use the returned `accessToken` in `Authorization: Bearer <accessToken>` for protected API requests. Tokens expire after 900 seconds; monitoring accounts cannot obtain tokens.
+
+`GET /actuator/health` is public. Prometheus uses HTTP Basic with the `monitoring` account for `/actuator/prometheus`; other exposed Actuator endpoints and Swagger require HTTP Basic with the `admin` account.
 
 ## API
 
@@ -130,6 +146,7 @@ These API endpoints can be tested via Swagger UI or API platforms such as Postma
 
 | Method | Path | Purpose                                       |
 | --- | --- |-----------------------------------------------|
+| POST | `/api/auth/login` | Obtain a JWT access token                    |
 | POST | `/api/couriers` | Register a courier with an initial position   |
 | POST | `/api/couriers/courier-locations` | Submit a timestamped location (Streamed data) |
 | GET | `/api/couriers?page=0&size=20` | List couriers                                 |
@@ -159,35 +176,23 @@ Start the MySQL container:
 docker compose up -d --wait mysql
 ```
 
-Set the environment variables using the corresponding values
-from `.env`.
+Run commands from the project root. `CourierTrackingApplicationTests` activates the `test` profile, which loads `.env` through `src/test/resources/application-test.properties`. This test starts the full application context and requires an initialized MySQL database. The security tests use in-memory accounts and do not require MySQL.
 
 **Windows (PowerShell):**
 
 ```powershell
-$env:MYSQL_PORT="3307"
-$env:MYSQL_DATABASE="courier_tracker"
-$env:MYSQL_USER="courier_user"
-$env:MYSQL_PASSWORD="your-password"
-
 .\mvnw.cmd test
 ```
 
 **Linux/macOS:**
 
 ```bash
-export MYSQL_PORT=3307
-export MYSQL_DATABASE=courier_tracker
-export MYSQL_USER=courier_user
-export MYSQL_PASSWORD=your-password
-
 ./mvnw test
 ```
 
-Alternatively, a local MySQL instance can be used.
-Set `MYSQL_PORT=3306` (or unset the variable), configure
-the database credentials, and initialize the schema and
-seed data using the SQL scripts in `database/`.
+For tests running on the host, set `MYSQL_PORT=3307` in `.env` to connect to Docker MySQL (the test profile's default), or `MYSQL_PORT=3306` to connect to a local MySQL instance. Match the database name and credentials to that instance, and initialize its schema and seed data using the SQL scripts in `database/`.
+
+The Docker application always connects to `mysql:3306` through `SPRING_DATASOURCE_URL` in Compose; changing `MYSQL_PORT` does not change that connection or the published `3307` port.
 
 ## Known limitations
 

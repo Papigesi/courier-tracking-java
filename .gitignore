@@ -33,5 +33,4 @@ build/
 .vscode/
 
 .env
-
-.docs/development-plan.md
+docs/development-plan.md

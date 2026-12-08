@@ -1,3 +1,5 @@
+The diagrams have not yet been updated to show Spring Security, JWT/HTTP Basic authentication, or the users table (named `user` in `database/03-users.sql`).
+
 ## High-Level Architecture of the System 
 
 ![High-Level Architecture](./architecture.svg)
