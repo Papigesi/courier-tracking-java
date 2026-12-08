@@ -8,6 +8,7 @@ import com.startupheroes_experimental.courier_tracking.courier.event.CourierProx
 import com.startupheroes_experimental.courier_tracking.courier.repository.CourierLocationRepository;
 import com.startupheroes_experimental.courier_tracking.courier.repository.CourierRepository;
 import com.startupheroes_experimental.courier_tracking.exception.ResourceNotFoundException;
+import com.startupheroes_experimental.courier_tracking.monitoring.CourierMetrics;
 import com.startupheroes_experimental.courier_tracking.strategy.DistanceCalculationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +39,9 @@ class CourierServiceImplTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private CourierMetrics courierMetrics;
 
     @InjectMocks
     private CourierServiceImpl service;

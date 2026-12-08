@@ -1,5 +1,6 @@
 package com.startupheroes_experimental.courier_tracking.security.config;
 
+import com.startupheroes_experimental.courier_tracking.security.handler.SecurityErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -28,8 +29,8 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain infrastructureSecurityFilterChain(
             HttpSecurity http,
-            AuthenticationManager authenticationManager)
-            throws Exception {
+            AuthenticationManager authenticationManager,
+            SecurityErrorHandler errorHandler) throws Exception {
 
         return http
                 .securityMatcher(
@@ -65,7 +66,18 @@ public class SecurityConfig {
                         .anyRequest().denyAll()
                 )
 
-                .httpBasic(Customizer.withDefaults())
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(
+                                errorHandler::handleBasicUnauthorized)
+                        .accessDeniedHandler(
+                                errorHandler::handleForbidden)
+                )
+
+                .httpBasic(basic -> basic
+                        .authenticationEntryPoint(
+                                errorHandler::handleBasicUnauthorized)
+                )
+
                 .build();
     }
 
@@ -74,8 +86,8 @@ public class SecurityConfig {
     @Order(2)
     public SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
-            JwtAuthenticationConverter jwtConverter)
-            throws Exception {
+            JwtAuthenticationConverter jwtConverter,
+            SecurityErrorHandler errorHandler) throws Exception {
 
         return http
                 .csrf(csrf -> csrf.disable())
@@ -103,9 +115,23 @@ public class SecurityConfig {
                         .anyRequest().denyAll()
                 )
 
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(
+                                errorHandler::handleBearerUnauthorized)
+                        .accessDeniedHandler(
+                                errorHandler::handleBearerForbidden)
                 )
+
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint(
+                                errorHandler::handleBearerUnauthorized)
+                        .accessDeniedHandler(
+                                errorHandler::handleBearerForbidden)
+                        .jwt(jwt -> jwt
+                                .jwtAuthenticationConverter(jwtConverter)
+                        )
+                )
+
                 .build();
     }
 

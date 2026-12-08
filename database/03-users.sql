@@ -1,3 +1,5 @@
+-- Additional database table for security
+
 CREATE TABLE IF NOT EXISTS user (
     user_id BIGINT NOT NULL AUTO_INCREMENT,
     username VARCHAR(100) NOT NULL,

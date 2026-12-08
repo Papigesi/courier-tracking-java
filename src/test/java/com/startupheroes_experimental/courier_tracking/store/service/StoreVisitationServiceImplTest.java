@@ -5,6 +5,7 @@ import com.startupheroes_experimental.courier_tracking.courier.entity.CourierLoc
 import com.startupheroes_experimental.courier_tracking.courier.event.CourierProximityEvent;
 import com.startupheroes_experimental.courier_tracking.courier.repository.CourierLocationRepository;
 import com.startupheroes_experimental.courier_tracking.courier.repository.CourierRepository;
+import com.startupheroes_experimental.courier_tracking.monitoring.StoreMetrics;
 import com.startupheroes_experimental.courier_tracking.store.entity.Store;
 import com.startupheroes_experimental.courier_tracking.store.entity.StoreVisitation;
 import com.startupheroes_experimental.courier_tracking.store.event.StoreVisitationEvent;
@@ -50,6 +51,9 @@ class StoreVisitationServiceImplTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private StoreMetrics storeMetrics;
 
     @InjectMocks
     private StoreVisitationServiceImpl service;
